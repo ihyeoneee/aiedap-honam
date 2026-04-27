@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>교직생애주기 기반 개별 역량분석 및 맞춤형 연수 추천 | AIEDAP 호남권역</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+
+<!-- ── 로그인 모달 ── -->
+<div id="auth-modal" class="auth-overlay">
+  <div class="auth-box">
+    <div style="text-align:center;margin-bottom:20px">
+      <div style="font-size:2rem;margin-bottom:8px">🔐</div>
+      <div style="font-size:1.1rem;font-weight:900;color:var(--primary)">AIEDAP 호남권역</div>
+      <div style="font-size:0.85rem;color:var(--text-sub);margin-top:4px">AI·디지털 역량 측정 시스템</div>
+    </div>
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="tab-login" onclick="switchTab('login')">로그인</button>
+      <button class="auth-tab" id="tab-signup" onclick="switchTab('signup')">회원가입</button>
+    </div>
+    <div id="auth-form-wrap">
+      <input class="auth-input" type="email" id="auth-email" placeholder="이메일 주소">
+      <input class="auth-input" type="password" id="auth-password" placeholder="비밀번호 (6자 이상)">
+
+      <!-- 회원가입 전용 추가 정보 -->
+      <div id="signup-extra" style="display:none">
+        <div class="auth-divider">추가 정보 입력</div>
+        <input class="auth-input" type="text" id="auth-name" placeholder="이름">
+        <input class="auth-input" type="text" id="auth-school" placeholder="학교명">
+        <select class="auth-input auth-select" id="auth-office">
+          <option value="">소속 교육청 선택</option>
+          <option>서울특별시교육청</option>
+          <option>부산광역시교육청</option>
+          <option>대구광역시교육청</option>
+          <option>인천광역시교육청</option>
+          <option>광주광역시교육청</option>
+          <option>대전광역시교육청</option>
+          <option>울산광역시교육청</option>
+          <option>세종특별자치시교육청</option>
+          <option>경기도교육청</option>
+          <option>강원특별자치도교육청</option>
+          <option>충청북도교육청</option>
+          <option>충청남도교육청</option>
+          <option>전북특별자치도교육청</option>
+          <option>전라남도교육청</option>
+          <option>경상북도교육청</option>
+          <option>경상남도교육청</option>
+          <option>제주특별자치도교육청</option>
+        </select>
+        <input class="auth-input" type="text" id="auth-subject" placeholder="담당 교과목 (예: 수학, 영어)">
+        <input class="auth-input" type="number" id="auth-years" placeholder="교직경력 (년수)" min="0" max="50">
+      </div>
+
+      <div id="auth-msg" class="auth-msg" style="display:none"></div>
+      <button class="btn btn-primary btn-block" id="auth-btn" onclick="handleAuth()">로그인</button>
+    </div>
+    <div style="text-align:center;margin-top:14px;font-size:0.78rem;color:var(--text-sub)">
+      수집된 정보는 연구 목적으로만 사용됩니다.
+    </div>
+  </div>
+</div>
+
+<!-- ── 상단 헤더 ── -->
+<header class="site-header">
+  <div class="container header-inner">
+    <div class="header-logo-area">
+      <img src="https://aiedap.or.kr/wp-content/uploads/2023/04/aiedap_logo-remove.png"
+           alt="AIEDAP 로고" class="header-logo">
+      <div class="header-text">
+        <div class="header-region">AIEDAP 호남권역</div>
+        <div class="header-subtitle">교직생애주기 기반 개별 역량분석 및 맞춤형 연수 추천</div>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="header-desc">생애주기별 개별 역량분석 및 맞춤형 연수 추천</div>
+      <div id="user-info" style="display:none" class="user-info-wrap">
+        <span id="user-email-display" class="user-email"></span>
+        <button class="btn-logout" onclick="handleSignOut()">로그아웃</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- ① 인트로 화면 -->
+<div id="screen-intro" class="screen active">
+  <div class="container">
+    <div class="card" style="text-align:center;padding:40px 28px">
+      <div style="font-size:3rem;margin-bottom:16px">📊</div>
+      <h2 style="font-size:1.4rem;font-weight:900;margin-bottom:12px">나의 AI·디지털 역량은 어느 수준일까?</h2>
+      <p style="color:var(--text-sub);font-size:0.95rem;line-height:1.7;margin-bottom:24px">
+        45개 문항으로 구성된 역량 지표를 통해 본인의<br>
+        AI·디지털 수업역량을 측정하고,<br>
+        전국 교사 <strong>1,281명</strong>의 데이터와 비교해보세요.
+      </p>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:28px;text-align:left">
+        <div style="background:#EEF3FF;border-radius:10px;padding:14px">
+          <div style="font-size:1.4rem">🧩</div>
+          <div style="font-size:0.85rem;font-weight:700;margin-top:6px">3개 상위역량</div>
+          <div style="font-size:0.78rem;color:var(--text-sub)">이해·활용·전문성 개발</div>
+        </div>
+        <div style="background:#EDFAF4;border-radius:10px;padding:14px">
+          <div style="font-size:1.4rem">📝</div>
+          <div style="font-size:0.85rem;font-weight:700;margin-top:6px">45문항 측정</div>
+          <div style="font-size:0.78rem;color:var(--text-sub)">약 8~10분 소요</div>
+        </div>
+        <div style="background:#FFF7ED;border-radius:10px;padding:14px">
+          <div style="font-size:1.4rem">🎯</div>
+          <div style="font-size:0.85rem;font-weight:700;margin-top:6px">맞춤 연수 추천</div>
+          <div style="font-size:0.78rem;color:var(--text-sub)">생애주기별 비교 제공</div>
+        </div>
+      </div>
+      <button class="btn btn-primary" style="padding:14px 48px;font-size:1.05rem" onclick="showScreen('screen-stage')">
+        자가진단 시작하기 →
+      </button>
+    </div>
+    <div class="card" style="padding:20px 28px">
+      <p style="font-size:0.83rem;color:var(--text-sub);line-height:1.7">
+        본 진단 도구는 <strong>탐색적 요인분석을 통한 교직생애주기 기반 교원 AI·디지털 역량지표 개발 타당화 연구</strong>
+        (한국교육학연구, 2025)를 기반으로 제작되었습니다. 전국 초·중등 교사 1,281명의 응답 데이터를 활용하여
+        집단별 비교 분석을 제공합니다. 개인 정보는 수집되지 않습니다.
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- ② 생애주기 선택 화면 -->
+<div id="screen-stage" class="screen">
+  <div class="container">
+    <div class="card">
+      <h2 style="font-size:1.2rem;font-weight:900;margin-bottom:8px">1단계: 교직 생애주기 선택</h2>
+      <p style="color:var(--text-sub);font-size:0.9rem">현재 교직 경력에 맞는 생애주기를 선택해 주세요.</p>
+      <div class="stage-grid" id="stage-grid"></div>
+      <button id="btn-to-survey" class="btn btn-primary btn-block" disabled
+        onclick="showScreen('screen-survey')">
+        다음: 역량 측정 시작 →
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ③ 설문 화면 -->
+<div id="screen-survey" class="screen">
+  <div class="container">
+    <div class="card" style="padding:20px 28px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <span style="font-size:0.9rem;font-weight:700">AI·디지털 역량 측정 (45문항)</span>
+        <span style="font-size:0.82rem;color:var(--text-sub)">5점 척도로 응답해 주세요</span>
+      </div>
+      <div class="progress-bar-wrap"><div class="progress-bar" id="progress-bar" style="width:0%"></div></div>
+      <div class="progress-label" id="progress-label">0 / 45 문항 완료</div>
+    </div>
+    <div id="survey-wrap"></div>
+    <div class="card" style="text-align:center">
+      <div class="alert alert-warn" id="submit-alert" style="display:none">미응답 문항이 있습니다. 모든 문항에 응답해 주세요.</div>
+      <button id="btn-submit" class="btn btn-primary" style="padding:14px 48px;font-size:1.05rem" disabled onclick="submitSurvey()">
+        결과 보기 →
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ④ 결과 화면 -->
+<div id="screen-result" class="screen">
+  <div class="container">
+
+    <!-- LPA 역량 유형 카드 -->
+    <div class="card" id="profile-card-wrap"></div>
+
+    <!-- 종합 점수 히어로 -->
+    <div class="card result-hero">
+      <div id="result-stage-badge" class="result-stage-badge"></div>
+      <div class="result-total-score" id="result-total-score"></div>
+      <div class="result-total-label">/ 5.00점 (전체 평균)</div>
+      <div class="result-grade" id="result-grade"></div>
+      <div style="font-size:0.82rem;color:var(--text-sub);margin-top:8px" id="result-stage-avg"></div>
+    </div>
+
+    <!-- 종합 점수 세로 막대 비교 -->
+    <div class="card">
+      <h3 class="chart-title">종합 점수 비교</h3>
+      <p class="chart-desc">나의 전체 평균 점수를 집단별로 비교합니다</p>
+      <div class="chart-container-bar"><canvas id="total-bar-chart"></canvas></div>
+    </div>
+
+    <!-- 3개 상위역량별 세로 막대 비교 -->
+    <div class="card">
+      <h3 class="chart-title">3개 상위역량별 비교</h3>
+      <p class="chart-desc">각 역량 영역에서 나의 점수 vs 소속 집단 평균 vs 전체 평균</p>
+      <div class="chart-container-bar"><canvas id="domain-bar-chart"></canvas></div>
+      <div class="chart-legend">
+        <span class="legend-dot" style="background:#3B6EF8"></span> 내 점수 &nbsp;
+        <span class="legend-dot" style="background:#34C98A"></span> <span id="legend-stage-label">집단 평균</span> &nbsp;
+        <span class="legend-dot" style="background:#F7A84F"></span> 전체 평균
+      </div>
+    </div>
+
+    <!-- 5개 역량영역 게이지 -->
+    <div class="card">
+      <h3 class="chart-title">5개 역량영역 프로파일</h3>
+      <p class="chart-desc">각 역량영역의 내 점수 &nbsp;|&nbsp; ▲▼ 집단 평균 대비</p>
+      <div class="gauge-grid" id="gauge-grid"></div>
+    </div>
+
+    <!-- 3개 상위역량 도넛 차트 -->
+    <div class="card">
+      <h3 class="chart-title">상위역량별 점수</h3>
+      <p class="chart-desc">바깥 링: 내 점수 &nbsp;|&nbsp; 안쪽 링: 집단 평균</p>
+      <div class="domain-donut-grid">
+        <div class="domain-donut-item">
+          <div class="donut-ring-wrap">
+            <canvas id="donut-understanding"></canvas>
+            <div class="donut-center">
+              <div class="donut-score" id="d-score-understanding">-</div>
+              <div class="donut-max">/ 5점</div>
+            </div>
+          </div>
+          <div class="donut-label understanding-col">AI·디지털의<br>이해</div>
+          <div class="donut-gavg" id="donut-gavg-understanding"></div>
+        </div>
+        <div class="domain-donut-item">
+          <div class="donut-ring-wrap">
+            <canvas id="donut-application"></canvas>
+            <div class="donut-center">
+              <div class="donut-score" id="d-score-application">-</div>
+              <div class="donut-max">/ 5점</div>
+            </div>
+          </div>
+          <div class="donut-label application-col">AI·디지털의<br>교육적 활용</div>
+          <div class="donut-gavg" id="donut-gavg-application"></div>
+        </div>
+        <div class="domain-donut-item">
+          <div class="donut-ring-wrap">
+            <canvas id="donut-professional"></canvas>
+            <div class="donut-center">
+              <div class="donut-score" id="d-score-professional">-</div>
+              <div class="donut-max">/ 5점</div>
+            </div>
+          </div>
+          <div class="donut-label professional-col">AI·디지털 활용<br>전문성 개발</div>
+          <div class="donut-gavg" id="donut-gavg-professional"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 15개 하위역량 레이더 차트 -->
+    <div class="card">
+      <h3 class="chart-title">15개 하위역량 프로파일</h3>
+      <p class="chart-desc">파란선: 내 점수 &nbsp;|&nbsp; 초록선: 생애주기 집단 평균 &nbsp;|&nbsp; 주황선: 전체 평균</p>
+      <div class="chart-container"><canvas id="radar-chart"></canvas></div>
+    </div>
+
+    <!-- 역량별 상세 비교 (카드형) -->
+    <div class="card">
+      <h3 class="chart-title">역량별 상세 비교</h3>
+      <p class="chart-desc">상위역량별 하위역량 점수 &nbsp;|&nbsp; 파란 막대: 내 점수 &nbsp;초록 막대: 집단 평균</p>
+      <div id="sc-cards-wrap"></div>
+    </div>
+
+    <!-- 추천 연수 -->
+    <div class="card">
+      <h3 class="chart-title">🎯 맞춤형 연수 추천</h3>
+      <div id="rec-wrap"></div>
+    </div>
+
+    <!-- 저장 상태 -->
+    <div id="save-status" style="display:none;text-align:center;margin-top:4px">
+      <div class="save-badge" id="save-badge"></div>
+    </div>
+
+    <!-- 다시하기 -->
+    <div style="text-align:center;margin-top:8px;margin-bottom:20px">
+      <button class="btn btn-outline" onclick="resetAll()">← 처음부터 다시하기</button>
+    </div>
+
+  </div>
+</div>
+
+<script src="./js/benchmark_embed.js"></script>
+<script src="./js/lpa_embed.js"></script>
+<script src="./js/questions.js"></script>
+<script src="./js/supabase_client.js"></script>
+<script src="./js/app.js"></script>
+</body>
+</html>
